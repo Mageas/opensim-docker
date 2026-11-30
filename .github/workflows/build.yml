@@ -78,8 +78,9 @@ jobs:
           [ -n "$ref" ] || ref="$(tr -d '[:space:]' < OPENSIM_REF)"
           runtime="${INPUT_RUNTIME:-8.0}"
 
-          # OpenSim releases are branches (0.9.3.0), but a tag works too.
-          sha="$(git ls-remote https://github.com/opensim/opensim.git "refs/heads/${ref}" "refs/tags/${ref}" | head -n1 | cut -f1)"
+          # OpenSim releases are branches (0.9.3.0), but a tag works too. Our fork carries them
+          # with our fixes on top: the image is built from it.
+          sha="$(git ls-remote https://github.com/Mageas/opensim.git "refs/heads/${ref}" "refs/tags/${ref}" | head -n1 | cut -f1)"
           if [ -z "$sha" ]; then
             echo "::error::OpenSim branch or tag not found: ${ref}"
             exit 1

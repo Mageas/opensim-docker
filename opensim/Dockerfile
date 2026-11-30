@@ -21,8 +21,10 @@ ARG OPENSIM_COMMIT
 WORKDIR /src
 
 # OpenSim releases are branches, not tags. The commit is part of the command
-# so that a new upstream commit invalidates the layer cache.
-RUN git clone --depth 1 --branch "${OPENSIM_VERSION}" https://github.com/opensim/opensim.git . \
+# so that a new commit invalidates the layer cache. From Mageas's fork of opensim/opensim:
+# its release branch is upstream's, plus the check that a payment and a god kick come from
+# the client that names itself in the packet.
+RUN git clone --depth 1 --branch "${OPENSIM_VERSION}" https://github.com/Mageas/opensim.git . \
  && if [ -n "${OPENSIM_COMMIT}" ] && ! git rev-parse HEAD | grep -q "^${OPENSIM_COMMIT}"; then \
         git fetch --depth 1 origin "${OPENSIM_COMMIT}" && git checkout --quiet FETCH_HEAD; \
     fi \

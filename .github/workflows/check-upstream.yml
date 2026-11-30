@@ -32,8 +32,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Releases are branches named like 0.9.3.0.
-          line="$(git ls-remote --heads https://github.com/opensim/opensim.git \
+          # Releases are branches named like 0.9.3.0. The image is built from our fork, whose
+          # release branches are upstream's with our fixes on top.
+          line="$(git ls-remote --heads https://github.com/Mageas/opensim.git \
                   | sed 's|refs/heads/||' \
                   | awk '$2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ {print $2" "$1}' \
                   | sort -V | tail -n1)"
@@ -42,7 +43,40 @@ jobs:
 
           echo "ref=${ref}" >> "$GITHUB_OUTPUT"
           echo "tag=${ref}-${sha:0:7}" >> "$GITHUB_OUTPUT"
-          echo "Latest upstream release: ${ref} @ ${sha:0:7}"
+          echo "Latest release in the fork: ${ref} @ ${sha:0:7}"
+
+      # The fork only moves when someone ports upstream to it: one issue says so.
+      - name: Tell when upstream is ahead of the fork
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ steps.latest.outputs.ref }}
+        run: |
+          set -euo pipefail
+
+          upstream="$(git ls-remote --heads https://github.com/opensim/opensim.git \
+                      | sed 's|refs/heads/||' \
+                      | awk '$2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ {print $2}' \
+                      | sort -V | tail -n1)"
+          if [ "${upstream}" != "${REF}" ]; then
+            what="OpenSim ${upstream} is out, and the fork builds ${REF}"
+          else
+            ahead="$(gh api "repos/Mageas/opensim/compare/${REF}...opensim:${REF}" --jq .ahead_by)"
+            if [ "${ahead}" -eq 0 ]; then
+              echo "The fork has everything upstream has on ${REF}"
+              exit 0
+            fi
+            what="OpenSim ${REF} has ${ahead} commits upstream that the fork lacks"
+          fi
+
+          title="Port upstream OpenSim to the fork"
+          open="$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq 'length')"
+          if [ "${open}" -gt 0 ]; then
+            echo "${what}: an issue is already open"
+            exit 0
+          fi
+          gh issue create --title "${title}" \
+            --body "${what}. Bring it into Mageas/opensim, keeping our commits on top, then run **Build image**."
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -101,7 +135,7 @@ jobs:
           A new release candidate is built: **${SOURCE_TAG}**, immutable tag \`${CANDIDATE}\`.
 
           Build: ${RUN_URL}
-          Upstream changes: https://github.com/opensim/opensim/commits/${REF}
+          Changes: https://github.com/Mageas/opensim/commits/${REF}
 
           Check on the RC instance (tag \`rc\`):
 
