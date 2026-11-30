@@ -1,0 +1,5 @@
+.env
+*.oar
+*.iar
+
+node_modules
