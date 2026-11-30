@@ -154,11 +154,12 @@ const GRANTS: Record<string, string[]> = {
 };
 
 /**
- * The maps count the avatars in each region. With LOGIN_REQUIRED they also check that the
- * portal session behind a visitor's pass still runs: its id and expiry, not its account.
+ * The maps count the avatars in each region: who is online and where, not who they are nor
+ * where they live. With LOGIN_REQUIRED they also check that the portal session behind a
+ * visitor's pass still runs: its id and expiry, not its account.
  */
 const MAPS_GRANTS: Record<string, string[]> = {
-	GridUser: ['SELECT'],
+	GridUser: ['SELECT (Online, LastRegionID)'],
 	web_sessions: ['SELECT (id, expires_at)']
 };
 

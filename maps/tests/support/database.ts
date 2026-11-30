@@ -68,7 +68,9 @@ export async function startTestDatabase(): Promise<{
 		await root.query(GRID_USER_TABLE);
 		await root.query(WEB_SESSIONS_TABLE);
 		await root.query("CREATE USER ?@'%' IDENTIFIED BY ?", [config.user, config.password]);
-		await root.query("GRANT SELECT ON opensim.GridUser TO ?@'%'", [config.user]);
+		await root.query("GRANT SELECT (Online, LastRegionID) ON opensim.GridUser TO ?@'%'", [
+			config.user
+		]);
 		await root.query("GRANT SELECT (id, expires_at) ON opensim.web_sessions TO ?@'%'", [
 			config.user
 		]);

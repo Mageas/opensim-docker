@@ -60,7 +60,7 @@ describe('setup-db', () => {
 		);
 	});
 
-	it("gives the maps account GridUser and the sessions' expiry to read, and nothing else", async () => {
+	it("gives the maps account the regions avatars are in and the sessions' expiry to read, and nothing else", async () => {
 		const maps = { user: 'maps_test', password: 'maps-test' };
 		await setupDatabase(await root(), { ...config, maps });
 		const connection = await mysql.createConnection({
@@ -70,7 +70,9 @@ describe('setup-db', () => {
 			...maps
 		});
 		try {
-			await connection.query('SELECT COUNT(*) FROM GridUser');
+			await connection.query(
+				"SELECT LastRegionID, COUNT(*) FROM GridUser WHERE Online = 'true' GROUP BY LastRegionID"
+			);
 			await connection.query('SELECT id, expires_at FROM web_sessions LIMIT 1');
 			for (const sql of [
 				'SELECT * FROM UserAccounts LIMIT 1',
@@ -81,10 +83,15 @@ describe('setup-db', () => {
 					errno: ER_TABLEACCESS_DENIED
 				});
 			}
-			// The account a session belongs to stays out of reach.
-			await expect(
-				connection.query('SELECT user_id FROM web_sessions LIMIT 1')
-			).rejects.toMatchObject({ errno: ER_COLUMNACCESS_DENIED });
+			// The account a session belongs to stays out of reach, and so does who is where.
+			for (const sql of [
+				'SELECT user_id FROM web_sessions LIMIT 1',
+				'SELECT UserID, LastPosition FROM GridUser LIMIT 1'
+			]) {
+				await expect(connection.query(sql)).rejects.toMatchObject({
+					errno: ER_COLUMNACCESS_DENIED
+				});
+			}
 		} finally {
 			await connection.end();
 		}
