@@ -120,6 +120,167 @@ services:
       start_period: 30s
 
 
+  # Creates the portal's MariaDB account and tables, the maps' account, and the admin's
+  # account and tables, then exits.
+  web-setup:
+    build:
+      # The repository's root: the site takes code from packages/shared.
+      context: .
+      dockerfile: app.Dockerfile
+      args:
+        APP: web
+    image: opensim-web-local
+    restart: "no"
+
+    # The money service creates its tables at its first start: the admin's grants need them.
+    depends_on:
+      opensim:
+        condition: service_healthy
+      money:
+        condition: service_healthy
+
+    command: ["node", "scripts/setup-db.ts"]
+
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-opensim}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_USER: opensim_web
+      MYSQL_PASSWORD: ${MYSQL_WEB_PASSWORD:?set MYSQL_WEB_PASSWORD in .env}
+      MAPS_MYSQL_USER: opensim_maps
+      MAPS_MYSQL_PASSWORD: ${MYSQL_MAPS_PASSWORD:?set MYSQL_MAPS_PASSWORD in .env}
+      ADMIN_MYSQL_USER: opensim_admin
+      ADMIN_MYSQL_PASSWORD: ${MYSQL_ADMIN_PASSWORD:?set MYSQL_ADMIN_PASSWORD in .env}
+
+
+  # Account portal on http://localhost:3000
+  web:
+    image: opensim-web-local
+    container_name: opensim-web
+    restart: unless-stopped
+
+    depends_on:
+      web-setup:
+        condition: service_completed_successfully
+
+    environment:
+      ORIGIN: http://localhost:3000
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-opensim}
+      MYSQL_USER: opensim_web
+      MYSQL_PASSWORD: ${MYSQL_WEB_PASSWORD}
+      OPENSIM_GRID_NAME: ${OPENSIM_GRID_NAME:-My OpenSim}
+      OPENSIM_LOGIN_URI: http://${OPENSIM_PUBLIC_HOST}:9000/
+      SIGNUP_ENABLED: ${PORTAL_SIGNUP_ENABLED:-true}
+      MAPS_URL: http://localhost:3001
+      MAPS_PASS_SECRET: ${MAPS_PASS_SECRET:?set MAPS_PASS_SECRET in .env}
+      # Blank: viewers cannot buy currency. See docs/payments.md.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      CURRENCY_PER_EURO: ${CURRENCY_PER_EURO:-}
+      PURCHASE_MAX_EUROS: ${PURCHASE_MAX_EUROS:-}
+      MONEY_SERVER_URL: http://money:8008/
+      MONEY_SCRIPT_KEY: ${MONEY_SCRIPT_KEY}
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+
+  # Map of the regions on http://localhost:3001
+  maps:
+    build:
+      context: .
+      dockerfile: app.Dockerfile
+      args:
+        APP: maps
+        HEALTH_PATH: /api/health
+    image: opensim-maps-local
+    container_name: opensim-maps
+    restart: unless-stopped
+
+    depends_on:
+      web-setup:
+        condition: service_completed_successfully
+
+    environment:
+      ORIGIN: http://localhost:3001
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-opensim}
+      MYSQL_USER: opensim_maps
+      MYSQL_PASSWORD: ${MYSQL_MAPS_PASSWORD}
+      OPENSIM_GRID_NAME: ${OPENSIM_GRID_NAME:-My OpenSim}
+      OPENSIM_LOGIN_URI: http://${OPENSIM_PUBLIC_HOST}:9000/
+      PORTAL_URL: http://localhost:3000
+      # true shows the map to avatars logged in to the portal only.
+      LOGIN_REQUIRED: ${MAPS_LOGIN_REQUIRED:-false}
+      MAPS_PASS_SECRET: ${MAPS_PASS_SECRET}
+      SIMULATOR_URL: http://opensim:9000/
+      REGIONS_DIR: /regions
+
+    # The map reads the region list there: standalone keeps it in memory only.
+    volumes:
+      - regions:/regions:ro
+
+    ports:
+      - "127.0.0.1:3001:3000"
+
+
+  # Admin dashboard on http://localhost:3002, for avatars of level 200 and above
+  admin:
+    build:
+      context: .
+      dockerfile: app.Dockerfile
+      args:
+        APP: admin
+    image: opensim-admin-local
+    container_name: opensim-admin
+    restart: unless-stopped
+
+    depends_on:
+      web-setup:
+        condition: service_completed_successfully
+
+    environment:
+      ORIGIN: http://localhost:3002
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-opensim}
+      MYSQL_USER: opensim_admin
+      MYSQL_PASSWORD: ${MYSQL_ADMIN_PASSWORD}
+      OPENSIM_GRID_NAME: ${OPENSIM_GRID_NAME:-My OpenSim}
+      MONEY_SERVER_URL: http://money:8008/
+      MONEY_SCRIPT_KEY: ${MONEY_SCRIPT_KEY}
+      # Blank hides the regions. See docs/admin.md.
+      REMOTE_ADMIN_URL: http://opensim:9500/
+      REMOTE_ADMIN_PASSWORD: ${REMOTE_ADMIN_PASSWORD:-}
+      REGIONS_DIR: /regions
+      # UDP ports for new regions, which opensim must publish too; blank turns creation off.
+      REGION_PORTS: ${ADMIN_REGION_PORTS:-}
+      # Blank leaves avatars' Stripe customers as they are. See docs/admin.md.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+
+    # The region list, which standalone keeps in memory only. Writable: OpenSim leaves the
+    # file of a region it created while running, which the admin then removes on deletion.
+    volumes:
+      - regions:/regions
+
+    ports:
+      - "127.0.0.1:3002:3000"
+
+
+  # Forwards Stripe's test events to the portal, with no public address:
+  # docker compose up -d stripe
+  stripe:
+    image: stripe/stripe-cli:v1.55.15
+    profiles: [stripe]
+    restart: unless-stopped
+    command:
+      - listen
+      - --forward-to=http://web:3000/stripe/webhook
+      - --events=payment_intent.succeeded,payment_intent.payment_failed
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+
+
 volumes:
   db-data:
   regions:

@@ -115,6 +115,148 @@ services:
       start_period: 30s
 
 
+  # Creates the MariaDB accounts and tables of the portal, the map and the admin, then exits.
+  # It waits for OpenSim and the Money Server, which create the tables the accounts get
+  # rights on.
+  web-setup:
+    image: ghcr.io/mageas/opensim-web:${OPENSIM_IMAGE_TAG:-stable}
+    restart: "no"
+    exclude_from_hc: true
+
+    depends_on:
+      opensim:
+        condition: service_healthy
+      money:
+        condition: service_healthy
+
+    command: ["node", "scripts/setup-db.ts"]
+
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: opensim
+      MYSQL_ROOT_PASSWORD: ${SERVICE_PASSWORD_MYSQLROOT}
+      MYSQL_USER: opensim_web
+      MYSQL_PASSWORD: ${SERVICE_PASSWORD_MYSQLWEB}
+      MAPS_MYSQL_USER: opensim_maps
+      MAPS_MYSQL_PASSWORD: ${SERVICE_PASSWORD_MYSQLMAPS}
+      ADMIN_MYSQL_USER: opensim_admin
+      ADMIN_MYSQL_PASSWORD: ${SERVICE_PASSWORD_MYSQLADMIN}
+
+
+  # Account portal. Give it a host of its own in Domains, e.g. https://account.world.example.com:3000
+  web:
+    image: ghcr.io/mageas/opensim-web:${OPENSIM_IMAGE_TAG:-stable}
+    restart: unless-stopped
+
+    depends_on:
+      web-setup:
+        condition: service_completed_successfully
+
+    environment:
+      # The address in the browser, e.g. https://account.world.example.com
+      ORIGIN: ${PORTAL_URL:?}
+      # Coolify's proxy is the only hop: its X-Forwarded-For entry is the visitor.
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+      MYSQL_HOST: db
+      MYSQL_DATABASE: opensim
+      MYSQL_USER: opensim_web
+      MYSQL_PASSWORD: ${SERVICE_PASSWORD_MYSQLWEB}
+      OPENSIM_GRID_NAME: ${OPENSIM_GRID_NAME:-My OpenSim}
+      OPENSIM_LOGIN_URI: http://${OPENSIM_PUBLIC_HOST}:${OPENSIM_PORT:-9000}/
+      # false closes account creation.
+      SIGNUP_ENABLED: ${PORTAL_SIGNUP_ENABLED:-true}
+      # The map of the regions, e.g. https://maps.world.example.com. Blank hides the link.
+      MAPS_URL: ${MAPS_URL:-}
+      # Signs the pass to the map when MAPS_LOGIN_REQUIRED is true.
+      MAPS_PASS_SECRET: ${SERVICE_PASSWORD_64_MAPSPASS}
+      # A domain above the sites, e.g. world.example.com, so they share the theme.
+      THEME_COOKIE_DOMAIN: ${THEME_COOKIE_DOMAIN:-}
+      # Blank: viewers cannot buy currency. See docs/payments.md.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      CURRENCY_PER_EURO: ${CURRENCY_PER_EURO:-}
+      PURCHASE_MAX_EUROS: ${PURCHASE_MAX_EUROS:-}
+      MONEY_SERVER_URL: http://money:8008/
+      MONEY_SCRIPT_KEY: ${SERVICE_PASSWORD_MONEYSCRIPT}
+
+
+  # Map of the regions, like Second Life's maps. Give it a host of its own in Domains,
+  # e.g. https://maps.world.example.com:3000
+  maps:
+    image: ghcr.io/mageas/opensim-maps:${OPENSIM_IMAGE_TAG:-stable}
+    restart: unless-stopped
+
+    depends_on:
+      web-setup:
+        condition: service_completed_successfully
+
+    environment:
+      # The address in the browser, e.g. https://maps.world.example.com
+      ORIGIN: ${MAPS_URL:?}
+      MYSQL_HOST: db
+      MYSQL_DATABASE: opensim
+      MYSQL_USER: opensim_maps
+      MYSQL_PASSWORD: ${SERVICE_PASSWORD_MYSQLMAPS}
+      OPENSIM_GRID_NAME: ${OPENSIM_GRID_NAME:-My OpenSim}
+      OPENSIM_LOGIN_URI: http://${OPENSIM_PUBLIC_HOST}:${OPENSIM_PORT:-9000}/
+      # Where "Create an avatar" leads.
+      PORTAL_URL: ${PORTAL_URL:?}
+      # true shows the map to avatars logged in to the portal only.
+      LOGIN_REQUIRED: ${MAPS_LOGIN_REQUIRED:-false}
+      MAPS_PASS_SECRET: ${SERVICE_PASSWORD_64_MAPSPASS}
+      THEME_COOKIE_DOMAIN: ${THEME_COOKIE_DOMAIN:-}
+      SIMULATOR_URL: http://opensim:${OPENSIM_PORT:-9000}/
+      REGIONS_DIR: /regions
+
+    # The map reads the region list there: standalone keeps it in memory only.
+    volumes:
+      - opensim-regions:/regions:ro
+
+
+  # Admin dashboard, for avatars of level 200 and above. No domain: reach it through
+  # ssh -L 3002:127.0.0.1:3002 <server>, then http://localhost:3002. For a host of its own,
+  # set ADMIN_URL, give it a domain such as https://admin.world.example.com:3000 and drop the
+  # ports lines. See docs/admin.md.
+  admin:
+    image: ghcr.io/mageas/opensim-admin:${OPENSIM_IMAGE_TAG:-stable}
+    restart: unless-stopped
+
+    depends_on:
+      web-setup:
+        condition: service_completed_successfully
+
+    environment:
+      # The address in the browser.
+      ORIGIN: ${ADMIN_URL:-http://localhost:3002}
+      MYSQL_HOST: db
+      MYSQL_DATABASE: opensim
+      MYSQL_USER: opensim_admin
+      MYSQL_PASSWORD: ${SERVICE_PASSWORD_MYSQLADMIN}
+      OPENSIM_GRID_NAME: ${OPENSIM_GRID_NAME:-My OpenSim}
+      MONEY_SERVER_URL: http://money:8008/
+      MONEY_SCRIPT_KEY: ${SERVICE_PASSWORD_MONEYSCRIPT}
+      REMOTE_ADMIN_URL: http://opensim:9500/
+      REMOTE_ADMIN_PASSWORD: ${SERVICE_PASSWORD_64_REMOTEADMIN}
+      REGIONS_DIR: /regions
+      # UDP ports for new regions, e.g. 9101-9108, published on opensim above and opened in
+      # the firewall. Blank turns region creation off.
+      REGION_PORTS: ${ADMIN_REGION_PORTS:-}
+      # The portal's key, to rename or delete an avatar's Stripe customer.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      # Used once ADMIN_URL is under it: the tunnel's localhost keeps its own theme.
+      THEME_COOKIE_DOMAIN: ${THEME_COOKIE_DOMAIN:-}
+
+    # The server's loopback only: the SSH tunnel's end.
+    ports:
+      - "127.0.0.1:3002:3000"
+
+    # Writable: OpenSim leaves the file of a region it created while running, which the
+    # admin then removes on deletion.
+    volumes:
+      - opensim-regions:/regions
+
+
 volumes:
   opensim-db:
   opensim-regions:
