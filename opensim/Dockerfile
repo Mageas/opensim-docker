@@ -47,7 +47,10 @@ RUN ./runprebuild.sh \
 
 # The SQLite include is commented out: its per-service connection strings
 # would override the MariaDB settings in config/overrides.ini.
+# The simulator logs to the console only, like the Money Server: its log file would grow in
+# the container forever, and junk sent to the UDP port is enough to make it write.
 RUN cd bin \
+ && sed -i '/<appender-ref ref="LogFileAppender" \/>/d' OpenSim.exe.config \
  && cp OpenSim.ini.example OpenSim.ini \
  && cp config-include/StandaloneCommon.ini.example config-include/StandaloneCommon.ini \
  && sed -i 's|^\(\s*\)Include-Storage = "config-include/storage/SQLiteStandalone.ini";|\1; Include-Storage disabled: MariaDB is configured in config/overrides.ini|' \

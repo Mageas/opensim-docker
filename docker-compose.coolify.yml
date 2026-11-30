@@ -83,6 +83,13 @@ services:
     # OpenSim saves changed objects on shutdown.
     stop_grace_period: 60s
 
+    # Anyone can make these services log, by what they send to the grid's port.
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
 
   # In front of the simulator's HTTP port, which answers anyone: refuses calls to its
   # profile service from outside and limits login attempts by address. The same image, with
@@ -101,6 +108,12 @@ services:
 
     ports:
       - "${OPENSIM_PORT:-9000}:${OPENSIM_PORT:-9000}/tcp"
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
 
 
   # DTL/NSL Money Server: balances and transfers. No port and no domain: only the simulator,
@@ -132,6 +145,12 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
 
 
   # Creates the MariaDB accounts and tables of the portal, the map and the admin, then exits.
