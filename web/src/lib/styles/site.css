@@ -1,0 +1,32 @@
+/* The portal's own classes, over the shared styles (shared/styles/*.css). */
+
+/* Two columns side by side when each gets its minimum width, one above the other otherwise. */
+.split {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--width-column)), 1fr));
+	gap: var(--space-8);
+	align-items: start;
+}
+
+.card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--width-card)), 1fr));
+	gap: var(--space-6);
+	align-items: start;
+}
+
+.panel {
+	padding: clamp(var(--space-5), 1rem + 1.5vw, var(--space-8));
+	border-radius: var(--radius);
+	background: var(--color-surface-muted);
+}
+
+.checklist {
+	display: grid;
+	gap: var(--space-2);
+	padding-left: var(--space-5);
+}
+
+.checklist li::marker {
+	color: var(--color-accent);
+}
