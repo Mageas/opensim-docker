@@ -180,6 +180,29 @@ test('wrong passwords count on the account, however its name is spelled, and by 
 	await expect(page).toHaveURL('/account');
 });
 
+test('an avatar banned from the grid is out of the portal at its next page', async ({
+	page,
+	avatar,
+	root
+}) => {
+	await signUp(page, avatar);
+	const [firstName, lastName] = avatar.name.split(' ');
+	await root.execute(
+		'UPDATE UserAccounts SET UserLevel = -1 WHERE FirstName = ? AND LastName = ?',
+		[firstName, lastName]
+	);
+
+	await page.goto('/account/password');
+	await expect(page).toHaveURL('/login');
+	const [sessions] = await root.execute(
+		`SELECT COUNT(*) AS count FROM web_sessions s
+		 JOIN UserAccounts a ON a.PrincipalID = s.user_id
+		 WHERE a.FirstName = ? AND a.LastName = ?`,
+		[firstName, lastName]
+	);
+	expect(sessions).toEqual([{ count: 0 }]);
+});
+
 test('the account pages need a login', async ({ page }) => {
 	for (const path of ['/account', '/account/password', '/account/delete']) {
 		await page.goto(path);

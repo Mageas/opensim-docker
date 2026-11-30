@@ -1,7 +1,7 @@
 import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
 import { baseLocale } from '#lib/paraglide/runtime.js';
 import { configure, runtime } from '#lib/server/runtime.js';
-import { validateSessionToken } from '#lib/server/sessions.js';
+import { invalidateSession, validateSessionToken } from '#lib/server/sessions.js';
 import {
 	deleteSessionCookie,
 	readSessionToken,
@@ -21,12 +21,16 @@ const authenticate: Handle = async ({ event, resolve }) => {
 
 	const token = readSessionToken(event.cookies);
 	if (token) {
-		const result = await validateSessionToken(runtime().db, token);
-		if (result) {
+		const { db } = runtime();
+		const result = await validateSessionToken(db, token);
+		// A negative level bars the avatar from the grid, whoever set it: the admin ends the
+		// sessions itself, the simulator's console does not.
+		if (result && result.user.level >= 0) {
 			event.locals.user = result.user;
 			event.locals.session = result.session;
 			if (result.renewed) setSessionCookie(event.cookies, token, result.session.expiresAt);
 		} else {
+			if (result) await invalidateSession(db, result.session.id);
 			deleteSessionCookie(event.cookies);
 		}
 	}
