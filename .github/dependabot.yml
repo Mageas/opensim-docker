@@ -1,0 +1,37 @@
+version: 2
+
+updates:
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: docker
+    directory: /opensim
+    schedule:
+      interval: weekly
+    ignore:
+      # OpenSim targets .NET 8. The runtime major is picked with the build input, not here.
+      - dependency-name: "mcr.microsoft.com/dotnet/*"
+        update-types: ["version-update:semver-major"]
+
+  # The pnpm workspace: the portal, the map, the admin and the code they share, one lockfile.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # One pull request for the routine updates, one per breaking major.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # app.Dockerfile, which builds the three sites.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Node majors move with the "engines" of package.json, by hand.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
