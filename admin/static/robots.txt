@@ -1,0 +1,3 @@
+# Search engines have nothing to find here.
+User-agent: *
+Disallow: /
