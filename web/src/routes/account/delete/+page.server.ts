@@ -29,15 +29,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions: Actions = {
 	default: async ({ request, cookies, locals }) => {
 		const user = requireUser(locals);
-		if (passwordFailuresByAccount.isLimited(user.id))
-			return fail(429, { error: 'rate_limited' as const });
-
 		const form = parseForm(deleteAccountForm, await request.formData());
 		if (!form.ok) return fail(400, { errors: form.errors });
 
 		const { db, payments, moneyServer } = runtime();
+		if (!passwordFailuresByAccount.take(user.id))
+			return fail(429, { error: 'rate_limited' as const });
 		if (!(await checkPassword(db, user.id, form.data.password))) {
-			passwordFailuresByAccount.hit(user.id);
 			return fail(400, { errors: fieldError(deleteAccountForm, 'password', 'password_wrong') });
 		}
 		passwordFailuresByAccount.reset(user.id);

@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import type { Db } from 'shared/server/db';
 import { checkPassword, isAccountDisabled } from 'shared/server/opensim/accounts';
-import { purchaseAttemptsByAddress, purchaseFailuresByAccount } from '../rate-limit.js';
+import { purchaseAttemptsByAddress, purchaseFailures } from '../rate-limit.js';
 import {
 	methodResponse,
 	parseMethodCall,
@@ -34,7 +34,7 @@ export interface HelperContext {
 	/** The portal's address, for the links the viewer shows. */
 	origin: string;
 	gridName: string;
-	/** Where the request comes from, for the limit on password attempts. */
+	/** Where the request comes from (its addressKey), for the limit on password attempts. */
 	address: string;
 }
 
@@ -106,14 +106,11 @@ export const buyCurrencyForViewer: Method = async (context, params) => {
 
 	const userId = text(params, 'agentId');
 	if (!UUID.test(userId)) return failure(m.viewer_unavailable());
-	if (purchaseAttemptsByAddress.isLimited(address) || purchaseFailuresByAccount.isLimited(userId))
+	if (!purchaseAttemptsByAddress.take(address) || !purchaseFailures.take(userId, address))
 		return failure(m.viewer_rate_limited());
-	purchaseAttemptsByAddress.hit(address);
-	if (!(await checkPassword(db, userId, text(params, 'password')))) {
-		purchaseFailuresByAccount.hit(userId);
+	if (!(await checkPassword(db, userId, text(params, 'password'))))
 		return failure(m.viewer_password_wrong());
-	}
-	purchaseFailuresByAccount.reset(userId);
+	purchaseFailures.reset(userId, address);
 	// A banned avatar cannot log in to a viewer, but may still be in one, or post from elsewhere.
 	if (await isAccountDisabled(db, userId)) return failure(m.error_account_disabled());
 

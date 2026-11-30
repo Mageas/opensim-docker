@@ -150,6 +150,36 @@ test('repeated wrong passwords on one name are stopped', async ({ page, avatar }
 	await expect(page).toHaveURL('/login');
 });
 
+test('wrong passwords count on the account, however its name is spelled, and by address', async ({
+	page,
+	context,
+	avatar
+}) => {
+	await signUp(page, avatar);
+	await logOut(page);
+	const attempt = async (name: string, password: string) => {
+		await page.goto('/login');
+		await page.getByLabel('Avatar name').fill(name);
+		await page.getByLabel('Password').fill(password);
+		await page.getByRole('button', { name: 'Log in' }).click();
+	};
+
+	for (let guess = 0; guess < 5; guess++) {
+		await attempt(avatar.name, `wrong password ${guess}`);
+		await expect(page.getByText('The avatar name or the password is wrong.')).toBeVisible();
+	}
+	// UserAccounts compares without accents: "Téster" is the same account, and the same count.
+	await attempt(avatar.name.replace('Tester', 'Téster'), avatar.password);
+	await expect(
+		page.getByText('Too many attempts. Wait a few minutes, then try again.')
+	).toBeVisible();
+
+	// The guesses came from one address: the avatar still logs in from its own.
+	await context.setExtraHTTPHeaders({ 'X-Forwarded-For': '10.0.0.255' });
+	await attempt(avatar.name, avatar.password);
+	await expect(page).toHaveURL('/account');
+});
+
 test('the account pages need a login', async ({ page }) => {
 	for (const path of ['/account', '/account/password', '/account/delete']) {
 		await page.goto(path);

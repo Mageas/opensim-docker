@@ -18,10 +18,7 @@ import {
 	readStripeEvent,
 	type Payments
 } from '../../src/lib/server/money/purchases.ts';
-import {
-	passwordFailuresByAccount,
-	purchaseFailuresByAccount
-} from '../../src/lib/server/rate-limit.ts';
+import { passwordFailuresByAccount, purchaseFailures } from '../../src/lib/server/rate-limit.ts';
 import { createAccount } from 'shared/server/opensim/accounts';
 import {
 	methodCall,
@@ -493,7 +490,7 @@ describe('payments', () => {
 				await post('buyCurrency', { agentId: user.id, currencyBuy: 1000, password: 'a guess' });
 			}
 
-			expect(purchaseFailuresByAccount.isLimited(user.id)).toBe(true);
+			expect(purchaseFailures.take(user.id, context.address)).toBe(false);
 			expect(passwordFailuresByAccount.isLimited(user.id)).toBe(false);
 		});
 

@@ -22,9 +22,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
 		const user = requireUser(locals);
-		if (passwordFailuresByAccount.isLimited(user.id))
-			return fail(429, { error: 'rate_limited' as const });
-
 		const formData = await request.formData();
 		const typedName = formData.get('avatarName');
 		const values = { avatarName: typeof typedName === 'string' ? typedName : '' };
@@ -32,8 +29,9 @@ export const actions: Actions = {
 		if (!form.ok) return fail(400, { errors: form.errors, values });
 
 		const { db, payments } = runtime();
+		if (!passwordFailuresByAccount.take(user.id))
+			return fail(429, { error: 'rate_limited' as const, values });
 		if (!(await checkPassword(db, user.id, form.data.password))) {
-			passwordFailuresByAccount.hit(user.id);
 			return fail(400, {
 				errors: fieldError(changeNameForm, 'password', 'password_wrong'),
 				values

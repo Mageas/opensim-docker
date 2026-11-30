@@ -104,6 +104,22 @@ export function fromUnixSeconds(value: number | string | null): Date | null {
 	return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : null;
 }
 
+/**
+ * The account a typed name logs in to, if any. UserAccounts compares names without case or
+ * accents, so one account answers to many spellings: attempts are counted on the account.
+ */
+export async function findAccountId(
+	db: Queryable,
+	firstName: string,
+	lastName: string
+): Promise<string | null> {
+	const [rows] = await db.execute<(RowDataPacket & { PrincipalID: string })[]>(
+		'SELECT PrincipalID FROM UserAccounts WHERE FirstName = :firstName AND LastName = :lastName LIMIT 1',
+		{ firstName, lastName }
+	);
+	return rows[0]?.PrincipalID ?? null;
+}
+
 export async function authenticate(
 	db: Queryable,
 	firstName: string,

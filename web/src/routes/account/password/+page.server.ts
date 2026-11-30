@@ -17,9 +17,6 @@ export const load: PageServerLoad = ({ locals }) => {
 export const actions: Actions = {
 	default: async ({ request, cookies, locals }) => {
 		const user = requireUser(locals);
-		if (passwordFailuresByAccount.isLimited(user.id))
-			return fail(429, { error: 'rate_limited' as const });
-
 		const form = parseForm(changePasswordForm, await request.formData());
 		if (!form.ok) return fail(400, { errors: form.errors });
 		if (passwordContainsName(form.data.password, user)) {
@@ -29,8 +26,9 @@ export const actions: Actions = {
 		}
 
 		const { db } = runtime();
+		if (!passwordFailuresByAccount.take(user.id))
+			return fail(429, { error: 'rate_limited' as const });
 		if (!(await checkPassword(db, user.id, form.data.currentPassword))) {
-			passwordFailuresByAccount.hit(user.id);
 			return fail(400, {
 				errors: fieldError(changePasswordForm, 'currentPassword', 'password_wrong')
 			});

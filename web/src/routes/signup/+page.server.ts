@@ -6,6 +6,7 @@ import { setSessionCookie } from '#lib/server/session-cookie.js';
 import { createSession, invalidateSession } from '#lib/server/sessions.js';
 import type { Actions, PageServerLoad } from './$types.js';
 import { fieldError, newAccountForm, parseForm } from 'shared/server/forms';
+import { addressKey } from 'shared/server/rate-limit';
 
 export const load: PageServerLoad = ({ locals }) => {
 	if (locals.user) redirect(303, '/account');
@@ -20,10 +21,8 @@ export const actions: Actions = {
 		// The page hides the form, but a POST can still come straight here.
 		if (!runtime().signupEnabled) return fail(403, { values, error: 'signup_closed' as const });
 
-		const address = getClientAddress();
-		if (signupAttemptsByAddress.isLimited(address))
+		if (!signupAttemptsByAddress.take(addressKey(getClientAddress())))
 			return fail(429, { values, error: 'rate_limited' as const });
-		signupAttemptsByAddress.hit(address);
 
 		const form = parseForm(newAccountForm, formData);
 		if (!form.ok) return fail(400, { values, errors: form.errors });
