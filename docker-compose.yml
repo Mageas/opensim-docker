@@ -73,9 +73,9 @@ services:
       # Viewers buy currency through the portal.
       OPENSIM_ECONOMY_URL: http://localhost:3000/
 
+    # The regions' UDP only: the gate publishes the HTTP port.
     # One more "<port>:<port>/udp" line per extra region.
     ports:
-      - "9000:9000/tcp"
       - "9000:9000/udp"
 
     volumes:
@@ -86,6 +86,23 @@ services:
 
     # OpenSim saves changed objects on shutdown.
     stop_grace_period: 60s
+
+
+  # In front of the simulator's HTTP port, which answers anyone: refuses calls to its
+  # profile service from outside and limits login attempts by address. The same image, with
+  # `gate` as command (HAProxy).
+  gate:
+    image: opensim-local:${OPENSIM_VERSION:-0.9.3.0}
+    container_name: opensim-gate
+    restart: unless-stopped
+
+    depends_on:
+      - opensim
+
+    command: ["gate"]
+
+    ports:
+      - "9000:9000/tcp"
 
 
   # DTL/NSL Money Server: balances and transfers. Only the simulator, the portal and the admin

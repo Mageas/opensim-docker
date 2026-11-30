@@ -64,6 +64,76 @@ EOF
 fi
 
 
+# Gate
+#
+# The same image runs HAProxy when `gate` is the command, in front of the simulator's HTTP
+# port, which it publishes in the simulator's place. OpenSim serves two things on that port
+# to anyone: its profile service, which reads and writes any avatar's profile, notes and
+# e-mail address without asking who calls, and the viewer login, which takes any number of
+# passwords (0.9.3.0 has its own limit commented out).
+
+if [ "${1:-}" = "gate" ]; then
+    # HAProxy fills in ${OPENSIM_PORT} itself.
+    cat > gate.cfg <<'EOF'
+global
+    log stdout format raw local0
+
+defaults
+    mode http
+    log global
+    option httplog
+    option dontlognull
+    # Only what the gate refuses, and errors.
+    option dontlog-normal
+    timeout connect 5s
+    timeout http-request 30s
+    # Viewers hold their event queue request open for a while.
+    timeout client 5m
+    timeout server 5m
+
+# Docker's own DNS: the simulator's address changes when its container is recreated.
+resolvers docker
+    nameserver dns 127.0.0.11:53
+
+frontend grid
+    bind ":${OPENSIM_PORT}"
+
+    # The viewer's address for the simulator's log, whatever the request claimed
+    # (HasProxy in overrides.ini).
+    http-request set-header X-Forwarded-For %[src]
+
+    # The profile service is JSON-RPC, told by its content type alone. Only the simulator
+    # calls it, over its own loopback (ProfileServiceURL in overrides.ini).
+    http-request deny deny_status 403 if { req.hdr(content-type) -m sub -i json-rpc }
+
+    # Logins are requests for "/", XML-RPC or LLSD. OpenSim reads the path through .NET's
+    # Uri, which also makes "/" of "/a/..", "/%2e", a backslash or a Host holding "/?": a
+    # request counts as one for "/" unless its path plainly starts with a name and holds
+    # none of these.
+    acl named path -m reg '^/[A-Za-z0-9_-]'
+    acl twisted path -m sub /. '\'
+    acl twisted path -m sub -i %2e %5c
+    acl twisted req.hdr(host) -m reg '[^][A-Za-z0-9._:-]'
+    # The Money Server calls the regions back through the public address, from the Docker
+    # network.
+    acl inside src 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ::1 fc00::/7
+
+    # 20 in 15 minutes for an address, an IPv6 /64 counting as one: the portal's own limit.
+    stick-table type ipv6 size 100k expire 15m store http_req_rate(15m)
+    http-request track-sc0 src,ipmask(32,64) if !named !inside || twisted !inside
+    http-request deny deny_status 429 if { sc_http_req_rate(0) gt 20 }
+
+    default_backend simulator
+
+backend simulator
+    server simulator "opensim:${OPENSIM_PORT}" resolvers docker init-addr last,libc,none
+EOF
+
+    log "Gate on port ${OPENSIM_PORT:-9000}, in front of opensim"
+    exec haproxy -db -f gate.cfg
+fi
+
+
 # OpenSim reads these through ${Environment|...} in config/overrides.ini.
 
 export OPENSIM_PUBLIC_HOST="${OPENSIM_PUBLIC_HOST:-127.0.0.1}"

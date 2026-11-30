@@ -26,7 +26,7 @@ ufw route allow proto udp from any to any port 9100
 ufw allow 9100/tcp
 ```
 
-The last rule lets OpenSim call its own public address, which avatar profiles need.
+The last rule lets the Money Server call the regions at the grid's public address.
 
 If your provider has its own firewall, open the same ports there.
 

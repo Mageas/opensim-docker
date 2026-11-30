@@ -68,8 +68,9 @@ LABEL org.opencontainers.image.title="OpenSimulator" \
       org.opencontainers.image.version="${OPENSIM_VERSION}"
 
 # libgdiplus and libc6-dev are the runtime dependencies listed in OpenSim's README.
+# haproxy is the gate: the same image, run with `gate` as command.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libgdiplus libc6-dev uuid-runtime curl \
+ && apt-get install -y --no-install-recommends libgdiplus libc6-dev uuid-runtime curl haproxy \
  && rm -rf /var/lib/apt/lists/*
 
 # OpenSim targets .NET 8. Rolling forward lets the same build run on a .NET 10 runtime image.

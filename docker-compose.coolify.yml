@@ -70,9 +70,9 @@ services:
 
     # OpenSim announces OPENSIM_PORT to viewers, so both sides of the mapping must match.
     # No Coolify domain: its proxy only carries HTTP, and the region needs UDP.
+    # The regions' UDP only: the gate publishes the HTTP port.
     # One more "<port>:<port>/udp" line per extra region.
     ports:
-      - "${OPENSIM_PORT:-9000}:${OPENSIM_PORT:-9000}/tcp"
       - "${OPENSIM_PORT:-9000}:${OPENSIM_PORT:-9000}/udp"
 
     volumes:
@@ -82,6 +82,25 @@ services:
 
     # OpenSim saves changed objects on shutdown.
     stop_grace_period: 60s
+
+
+  # In front of the simulator's HTTP port, which answers anyone: refuses calls to its
+  # profile service from outside and limits login attempts by address. The same image, with
+  # `gate` as command (HAProxy). No Coolify domain: viewers reach it by its port.
+  gate:
+    image: ghcr.io/mageas/opensim:${OPENSIM_IMAGE_TAG:-stable}
+    restart: unless-stopped
+
+    depends_on:
+      - opensim
+
+    command: ["gate"]
+
+    environment:
+      OPENSIM_PORT: ${OPENSIM_PORT:-9000}
+
+    ports:
+      - "${OPENSIM_PORT:-9000}:${OPENSIM_PORT:-9000}/tcp"
 
 
   # DTL/NSL Money Server: balances and transfers. No port and no domain: only the simulator,

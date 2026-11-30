@@ -1,7 +1,7 @@
 # 3. Deploy the RC instance
 
 1. In Coolify, create a **Docker Compose Empty** resource and paste [docker-compose.coolify.yml](../../docker-compose.coolify.yml).
-2. Leave the **Domains** of `db` and `opensim` empty. Set the domain of `web` to `https://account.rc.world.example.com:3000` and the domain of `maps` to `https://maps.rc.world.example.com:3000`.
+2. Leave the **Domains** of `db`, `opensim` and `gate` empty. Set the domain of `web` to `https://account.rc.world.example.com:3000` and the domain of `maps` to `https://maps.rc.world.example.com:3000`.
 3. In **Environment Variables**, set:
 
    | Variable | Value |
