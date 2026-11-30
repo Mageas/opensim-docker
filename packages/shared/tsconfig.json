@@ -1,0 +1,16 @@
+{
+	"compilerOptions": {
+		"strict": true,
+		"allowJs": true,
+		"target": "esnext",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"verbatimModuleSyntax": true,
+		"isolatedModules": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"allowImportingTsExtensions": true,
+		"types": ["@sveltejs/kit", "node"]
+	},
+	"include": ["src", "eslint.config.js", "prettier.config.js", "vitest.config.ts"]
+}

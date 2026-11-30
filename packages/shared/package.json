@@ -1,0 +1,63 @@
+{
+	"name": "shared",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"description": "Styles, components and helpers that the portal, the map and the admin share",
+	"exports": {
+		"./styles/*": "./src/styles/*",
+		"./components/*": {
+			"svelte": "./src/components/*",
+			"default": "./src/components/*"
+		},
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"lint": "prettier --check . && eslint .",
+		"format": "prettier --write .",
+		"test": "vitest run"
+	},
+	"peerDependencies": {
+		"@sveltejs/kit": "^3.2.0",
+		"fast-xml-parser": "^5.12.1",
+		"mysql2": "^3.24.6",
+		"stripe": "^23.2.0",
+		"svelte": "^5.57.3",
+		"zod": "^4.6.7"
+	},
+	"peerDependenciesMeta": {
+		"fast-xml-parser": {
+			"optional": true
+		},
+		"mysql2": {
+			"optional": true
+		},
+		"stripe": {
+			"optional": true
+		},
+		"zod": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@sveltejs/kit": "^3.2.0",
+		"@types/node": "^26.6.11",
+		"eslint": "^10.15.0",
+		"eslint-config-prettier": "^10.1.8",
+		"eslint-plugin-svelte": "^3.24.1",
+		"fast-xml-parser": "^5.12.1",
+		"globals": "^17.14.0",
+		"mysql2": "^3.24.6",
+		"prettier": "^3.10.1",
+		"prettier-plugin-svelte": "^4.1.1",
+		"stripe": "^23.2.0",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.72.2",
+		"vitest": "^5.1.0",
+		"zod": "^4.6.7"
+	}
+}

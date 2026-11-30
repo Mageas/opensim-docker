@@ -1,0 +1,9 @@
+{
+	"name": "opensim-docker",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=26"
+	},
+	"packageManager": "pnpm@12.9.1"
+}
