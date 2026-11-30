@@ -1,0 +1,21 @@
+# The build context is the repository's root: only the workspace files and the three sites.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!packages/shared
+!web
+!maps
+!admin
+**/node_modules
+**/build
+**/.svelte-kit
+**/src/lib/paraglide
+**/project.inlang/cache
+**/test-results
+**/playwright-report
+**/*.spec.ts
+**/tests
+packages/shared/src/testing
+**/.env
+**/.env.*
