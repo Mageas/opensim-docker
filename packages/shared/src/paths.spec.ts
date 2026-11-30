@@ -17,6 +17,9 @@ describe('localPath', () => {
 		'https://attacker.example/',
 		'//attacker.example/path',
 		'/\\attacker.example',
+		'/.//attacker.example',
+		'/./\\attacker.example',
+		'/x/..//attacker.example/path?q=1',
 		'javascript:alert(1)',
 		'http://account.example.org/login'
 	])('refuses %j', (value) => {

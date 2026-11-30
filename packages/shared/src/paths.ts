@@ -7,7 +7,10 @@ export function localPath(value: unknown, base: URL | string): string | null {
 	try {
 		const site = new URL(base);
 		const target = new URL(value, site);
-		return target.origin === site.origin ? target.pathname + target.search : null;
+		if (target.origin !== site.origin) return null;
+		// "/.//host" is a path of this site that reads "//host": a browser given it as a
+		// redirect would leave for that host.
+		return target.pathname.startsWith('//') ? null : target.pathname + target.search;
 	} catch {
 		return null;
 	}
