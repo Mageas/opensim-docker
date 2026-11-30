@@ -366,6 +366,7 @@ describe('payments', () => {
 			const intent = {
 				id: `pi_${randomBytes(6).toString('hex')}`,
 				amount: 200,
+				currency: 'eur',
 				status: 'succeeded',
 				metadata: { avatar_id: user.id, amount: '500' }
 			};
@@ -375,6 +376,31 @@ describe('payments', () => {
 			expect(await purchases(user.id)).toEqual([
 				expect.objectContaining({ id: intent.id, price_cents: 200, status: 'credited' })
 			]);
+		});
+
+		it('credits nothing for an unrecorded payment that is not at the price of its amount', async () => {
+			const user = await buyer();
+			const paid = (intent: Record<string, unknown>) =>
+				handleStripeEvent(
+					payments,
+					db,
+					event('payment_intent.succeeded', {
+						id: `pi_${randomBytes(6).toString('hex')}`,
+						amount: 200,
+						currency: 'eur',
+						status: 'succeeded',
+						metadata: { avatar_id: user.id, amount: '500' },
+						...intent
+					})
+				);
+
+			await paid({ amount: 40, metadata: { avatar_id: user.id, amount: '1000000' } });
+			await paid({ amount: 199 });
+			await paid({ currency: 'usd' });
+			await paid({ metadata: { avatar_id: user.id, amount: 'plenty' } });
+
+			expect(transfers).toHaveLength(0);
+			expect(await purchases(user.id)).toEqual([]);
 		});
 
 		it('marks a purchase failed when the bank’s check fails', async () => {

@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import type { Queryable } from 'shared/server/db';
 import { getSavedCard } from './cards.js';
 import { sendMoney, type MoneyServer } from 'shared/server/money-server';
-import { priceInCents, type Pricing } from './pricing.js';
+import { checkAmount, priceInCents, type Pricing } from './pricing.js';
 
 /**
  * A purchase is a Stripe PaymentIntent on the avatar's saved card, recorded in
@@ -172,6 +172,23 @@ export function readStripeEvent(payments: Payments, body: string, signature: str
 	return payments.stripe.webhooks.constructEvent(body, signature, payments.webhookSecret);
 }
 
+/** Whether Stripe charged, in euros, what the currency named in the metadata costs here. */
+function paidItsPrice(intent: Stripe.PaymentIntent, pricing: Pricing): boolean {
+	const amount = Number(intent.metadata.amount);
+	return (
+		intent.currency === 'eur' &&
+		checkAmount(amount, pricing) === null &&
+		intent.amount === priceInCents(amount, pricing)
+	);
+}
+
+async function isRecorded(db: Queryable, id: string): Promise<boolean> {
+	const [rows] = await db.execute<RowDataPacket[]>('SELECT 1 FROM web_purchases WHERE id = :id', {
+		id
+	});
+	return rows.length > 0;
+}
+
 /**
  * Settles the purchases that the viewer could not: a bank's check passed in the browser,
  * or a payment that was still processing. Events for anything else are ignored.
@@ -188,7 +205,18 @@ export async function handleStripeEvent(
 	if (!intent.metadata.avatar_id || !intent.metadata.amount) return;
 
 	if (event.type === 'payment_intent.succeeded') {
-		await recordPurchase(db, intent, now);
+		// A purchase recorded here is credited with the amount recorded. One that is not (the
+		// request that made it died first) only has Stripe's word: its metadata could name any
+		// amount, so the charge must be that amount's price.
+		if (!(await isRecorded(db, intent.id))) {
+			if (!paidItsPrice(intent, payments.pricing)) {
+				console.error(
+					`[purchases] ${intent.id} is paid, but not at the price of its amount: not credited`
+				);
+				return;
+			}
+			await recordPurchase(db, intent, now);
+		}
 		await creditPurchase(payments, db, intent.id, now);
 	} else {
 		await db.execute(
