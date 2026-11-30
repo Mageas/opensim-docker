@@ -1,0 +1,65 @@
+/* Forms, their buttons and their messages, over the shared base (base.css). */
+
+.stack {
+	display: grid;
+	gap: var(--space-4);
+	align-content: start;
+}
+
+/* A form beside its explanation, kept to a readable width. */
+.form-page {
+	max-width: var(--width-form);
+	margin-inline: auto;
+}
+
+.button.danger {
+	border-color: var(--color-danger);
+	background: var(--color-danger);
+	color: var(--color-on-danger);
+}
+
+.button.danger:hover {
+	border-color: var(--color-danger-hover);
+	background: var(--color-danger-hover);
+}
+
+.button.danger-outline {
+	border-color: var(--color-danger);
+	background: transparent;
+	color: var(--color-danger);
+}
+
+.button.danger-outline:hover {
+	background: var(--color-danger-soft);
+	color: var(--color-danger);
+}
+
+.link-button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--color-accent);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	cursor: pointer;
+}
+
+.alert,
+.notice {
+	padding: var(--space-3) var(--space-4);
+	border-left: var(--space-1) solid;
+	border-radius: var(--radius-small);
+	font-weight: 600;
+}
+
+.alert {
+	border-color: var(--color-danger);
+	background: var(--color-danger-soft);
+	color: var(--color-danger);
+}
+
+.notice {
+	border-color: var(--color-success);
+	background: var(--color-success-soft);
+	color: var(--color-success);
+}

@@ -1,0 +1,148 @@
+/*
+ * Element defaults and the classes both sites use. No transitions or gradients: the interface
+ * stays still. Each site adds its own page frame (.app) and classes.
+ */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	font-family: var(--font-family);
+	font-size: var(--font-size-base);
+	line-height: var(--line-height);
+	color: var(--color-text);
+	background: var(--color-page);
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol,
+ul {
+	margin: 0;
+}
+
+h1,
+h2,
+h3 {
+	line-height: 1.2;
+	letter-spacing: var(--letter-spacing-tight);
+}
+
+h1 {
+	font-size: var(--font-size-title);
+}
+
+h2 {
+	font-size: var(--font-size-heading);
+}
+
+a {
+	color: var(--color-accent);
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	color: var(--color-accent-hover);
+}
+
+code {
+	font-family: var(--font-family-mono);
+	font-size: 0.95em;
+}
+
+:focus-visible {
+	outline: var(--focus-width) solid var(--color-focus);
+	outline-offset: 2px;
+}
+
+input,
+select,
+button {
+	font: inherit;
+	color: inherit;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Text */
+
+.eyebrow {
+	font-size: var(--font-size-small);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-accent);
+}
+
+.muted {
+	color: var(--color-text-muted);
+}
+
+.small {
+	font-size: var(--font-size-small);
+}
+
+/* Buttons */
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	min-height: var(--target-size);
+	padding: var(--space-2) var(--space-5);
+	border: var(--border-width) solid var(--color-accent);
+	border-radius: var(--radius-small);
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.button:hover {
+	border-color: var(--color-accent-hover);
+	background: var(--color-accent-hover);
+	color: var(--color-on-accent);
+}
+
+.button.secondary {
+	border-color: var(--color-border-subtle);
+	background: var(--color-surface);
+	color: var(--color-text);
+}
+
+.button.secondary:hover {
+	border-color: var(--color-border);
+	color: var(--color-text);
+}
+
+.button.small {
+	min-height: 2.25rem;
+	padding: var(--space-1) var(--space-3);
+	font-size: var(--font-size-small);
+}
+
+.button.full {
+	width: 100%;
+}
