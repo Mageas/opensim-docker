@@ -1,3 +1,4 @@
+import { changePassword } from 'shared/server/opensim/accounts';
 import { expect, fillLogin, logIn, test } from './fixtures.ts';
 
 test('a visitor only finds the login page', async ({ page }) => {
@@ -54,6 +55,16 @@ test('an admin whose level goes down is out at the next page', async ({ page, ad
 	});
 	await page.getByRole('link', { name: 'Activity', exact: true }).click();
 	await expect(page).toHaveURL('/login');
+});
+
+test('an admin whose password changes is out at the next page', async ({ page, admin, root }) => {
+	await logIn(page, admin);
+	await changePassword(root, admin.id, 'a password set somewhere else');
+	await page.getByRole('link', { name: 'Activity', exact: true }).click();
+	await expect(page).toHaveURL('/login');
+
+	await logIn(page, { ...admin, password: 'a password set somewhere else' });
+	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 });
 
 test('the activity lists the actions page by page, newest first', async ({ page, admin }) => {

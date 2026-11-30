@@ -30,7 +30,8 @@ export const actions: Actions = {
 
 		await transaction(db, async (connection) => {
 			await changePassword(connection, avatar.id, form.data.password);
-			// Whoever knew the old password is logged out of the portal; a viewer keeps its session.
+			// Whoever knew the old password is logged out of the portal, and of the admin by the
+			// new salt; a viewer keeps its session.
 			await endPortalSessions(connection, avatar.id);
 			await recordAction(connection, {
 				admin,

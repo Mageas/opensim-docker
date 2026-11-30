@@ -73,17 +73,28 @@ const WEB_NAME_CHANGES_TABLE = `
 		KEY user_id (user_id, changed_at)
 	) ENGINE=InnoDB`;
 
-/** The admin's sessions, kept apart from the portal's: shorter, and only for admins. */
+/**
+ * The admin's sessions, kept apart from the portal's: shorter, and only for admins.
+ * password_salt is auth.passwordSalt as it was at login, in its character set: a session
+ * ends when the password changes.
+ */
 const ADMIN_SESSIONS_TABLE = `
 	CREATE TABLE IF NOT EXISTS admin_sessions (
 		id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
 		user_id CHAR(36) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
 		created_at DATETIME NOT NULL,
 		expires_at DATETIME NOT NULL,
+		password_salt CHAR(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '',
 		PRIMARY KEY (id),
 		KEY user_id (user_id),
 		KEY expires_at (expires_at)
 	) ENGINE=InnoDB`;
+
+/** For a table made before the column: its sessions match no salt, so their admins log in again. */
+const ADMIN_SESSIONS_PASSWORD_SALT = `
+	ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS
+		password_salt CHAR(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT ''
+		AFTER expires_at`;
 
 /**
  * What each admin changed, and on whom. Names are copied in, so that a row still reads once
@@ -272,6 +283,7 @@ export async function setupDatabase(
 	await connection.query(WEB_NAME_CHANGES_TABLE);
 	if (admin) {
 		await connection.query(ADMIN_SESSIONS_TABLE);
+		await connection.query(ADMIN_SESSIONS_PASSWORD_SALT);
 		await connection.query(ADMIN_ACTIONS_TABLE);
 	}
 
