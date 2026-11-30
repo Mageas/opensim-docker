@@ -4,8 +4,9 @@ ARG OPENSIM_VERSION=0.9.3.0
 ARG OPENSIM_COMMIT=""
 ARG DOTNET_RUNTIME=8.0
 # DTL/NSL Money Server, .NET 8 fork for OpenSim 0.9.3 (MIT), from Mageas's fork of
-# ManfredAabye/opensimcurrencyserver-dotnet, which fixes a database connection leak.
-ARG MONEY_SERVER_COMMIT=a1bcaf9e0632081b1e0ac48e72bb4029b7039457
+# ManfredAabye/opensimcurrencyserver-dotnet, which fixes a database connection leak and
+# refuses a payment made in another avatar's name.
+ARG MONEY_SERVER_COMMIT=cf0932b719feb06c4b569ea00233e4e257885bc6
 
 
 # Build stage
