@@ -1,0 +1,80 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"page_title": "{page} · {grid} map",
+	"home_title": "{grid} map",
+	"skip_link": "Skip to the map",
+	"header_portal": "Portal",
+	"create_avatar": "Create an avatar",
+	"theme_to_dark": "Switch to the dark theme",
+	"theme_to_light": "Switch to the light theme",
+	"panel_label": "Places",
+	"panel_hide": "Hide the panel",
+	"panel_show": "Show the panel",
+	"intro": "Every region of {grid}, seen from above. Click a place to visit it in your viewer.",
+	"regions": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} region",
+				"countPlural=other": "{count} regions"
+			}
+		}
+	],
+	"avatars": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} avatar online",
+				"countPlural=other": "{count} avatars online"
+			}
+		}
+	],
+	"empty": "No region is open yet.",
+	"location_title": "Your location",
+	"location_coordinates": "Coordinates",
+	"location_coordinates_value": "{x}, {y}, {z}",
+	"location_grid": "Location on the grid",
+	"location_grid_value": "{x}, {y}",
+	"location_size": "Size",
+	"location_size_value": "{width} × {height} m",
+	"teleport": "Teleport",
+	"teleport_hint": "Your viewer opens this place if {grid} is in its grid list.",
+	"popup_close": "Close",
+	"stats_refresh": "Refreshes every 10 seconds.",
+	"stats_unavailable": "The region does not answer right now.",
+	"stat_dilation": "Time dilation",
+	"stat_sim_fps": "Frames per second",
+	"stat_objects": "Objects",
+	"online_title": "Online now",
+	"nobody": "Nobody is in the grid right now.",
+	"all_regions": "All regions ({count})",
+	"map_label": "Map of the regions, north up",
+	"map_role": "map",
+	"map_keys": "Drag or use the arrows to move the map, the wheel or + and - to zoom, 0 to show it whole. Click a region to put a pin on it.",
+	"map_zoom_in": "Zoom in",
+	"map_zoom_out": "Zoom out",
+	"map_avatars": "Avatars online",
+	"find_label": "Find a region",
+	"find_submit": "Search",
+	"find_missing": "No region is named “{name}”.",
+	"find_list": "Matching regions",
+	"find_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} region matches.",
+				"countPlural=other": "{count} regions match."
+			}
+		}
+	],
+	"find_none": "No region matches “{query}”.",
+	"find_shown": "Opening {name}.",
+	"error_title": "Something went wrong",
+	"error_not_found": "No region or page has this address.",
+	"error_server": "The server could not answer. Try again in a moment.",
+	"error_reference": "Reference: {id}",
+	"error_home": "Show the whole map"
+}
